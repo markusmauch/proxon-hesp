@@ -48,10 +48,13 @@ These points concern any implementation that replaces or supplements the control
 | Naming of the parameter block `0x0233`–`0x023e` | requires comparison with the protected parameter menu |
 | Full explanation of the 9600 baud bus behaviour | open |
 | Telegram type 4 | observed as the response to invalid directory offsets, payload `01 00`; probably an error response, further codes unknown |
-| Switching threshold of the summer bypass | `0x015f` is set to 12.0 (access mask `0xFF`). Reconstructed over the summer from hourly values (heat recovery ratio open ≈ 0.47, closed 0.70–0.80): the bypass closed whenever the outdoor air was below about 11.6 °C; a fixed minimum supply air temperature explains the data less well (supply air fell to 17.4 °C with the bypass open). Proof by changing the value is pending |
+| Switching threshold of the summer bypass | `0x015f` is set to 12.0 (access mask `0xFF`). Reconstructed over the summer from hourly values (heat recovery ratio open ≈ 0.47, closed 0.70–0.80): the bypass closed whenever the outdoor air was below about 11.6 °C; a fixed minimum supply air temperature explains the data less well (supply air fell to 17.4 °C with the bypass open). Proof by changing the value is pending. From the manufacturer's Modbus list, Martin Kneppe assigns the value the designation “Minimum outdoor air temperature (bypass OFF)”, which matches the reconstruction |
 | Enabling the PTC heating elements without the panel | `0x0191` at node 30 is written only by the panel, with 0 in Eco-Summer and Eco-Winter (see [Data point reference](dp-referenz.md#ptc-module-node-30)); what applies in Stove and Comfort without the panel is open |
 | Defrost bit when the heat pump starts | on an FWT 2-R bit 7 of `0x006c` is also set for about 1.5 min at start-up; not yet observed on the P 2H-L |
-| Meaning of `0x0104` (115 / 125) | interpreted on an FWT 2-R as compressor cut-off limits; T13 (`0x0195`) reaches up to 111 °C on the P 2H-L in continuous operation, no cut-off observed |
+| Meaning of `0x0104` (115 / 125) | interpreted on an FWT 2-R as compressor cut-off limits; T13 (`0x0195`) reaches up to 111 °C on the P 2H-L in continuous operation, no cut-off observed. According to the manufacturer's Modbus list a limit above which the compressor output is reduced (“Maximum temperature compressor (T13)”) is more likely than a cut-off limit; this has not been measured |
+| Further bits in `0x0208` | on the P 2H-L permanently set besides the level field: bits 1, 8, 9, 12, 15, 31. Bit 25 came together with the condenser-induced level 3; bit 28 was set at level 2 with the heat pump running and dropped one polling cycle before the raise. On an FWT 2-R bit 24 follows bit 10 of `0x01f8`, bit 14 the pre-heating, bit 28 is related to defrosting. Individual meaning open |
+| Fans during defrosting | `0x00f2` is `[20, 60]` on both the P 2H-L and the FWT 2-R; on the FWT 2-R the fans keep running at 20 % / 60 % while defrosting, on the P 2H-L they stand still. Cause open |
+| Type and power of the pre-heater | the effect is proven via T8 (up to about 20 K above T3); design and power consumption of the pre-heater are unknown |
 | Sensor assignment `0x0194`/`0x022d` on other units | on an FWT 2-R, T1 and T10 were initially named the other way round compared with the assignment determined here; the temperature profile there (`0x022d` 3 to 5 K warmer than `0x0194` while the heat pump runs) now also supports the assignment determined here |
 
 ## Related sources
@@ -60,6 +63,10 @@ These points concern any implementation that replaces or supplements the control
   structure of the same manufacturer family.
 - For the newer FWT 2.0 / T300 devices there are **Modbus**-based projects; these concern
   a different bus and do not transfer to the HESP binary bus described here.
+- The manufacturer's “Modbus Liste FWT2.0 ver2”, shared in
+  [ioBroker/AdapterRequests#223](https://github.com/ioBroker/AdapterRequests/issues/223). It
+  describes the Modbus module, not HESP; the Modbus addresses do not transfer, but parameter
+  designations can be matched via value, unit and value range (pointer by Martin Kneppe).
 
 ## Contributions
 

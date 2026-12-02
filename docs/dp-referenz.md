@@ -66,6 +66,20 @@ Panelanzeige zugeordnet.
 |---|---|
 | `0x00c9` | Ist-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
 | `0x00d7` | Ziel-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
+| `0x0208` | Betriebswort (u32); Bit 3–6 enthalten die **tatsächlich laufende Lüfterstufe** (`0x12` = Stufe 2, `0x1a` = Stufe 3, `0x22` = Stufe 4). Nicht im Parameterverzeichnis `0x0033` enthalten, wird auf direkte Abfrage aber beantwortet |
+
+!!! note "Kondensatorabhängige Anhebung der Lüfterstufe"
+    Bei laufender Wärmepumpe hebt das Lüftungsgerät eine angeforderte Stufe 2 selbsttätig
+    auf Stufe 3 an, sobald T10 Kondensator (`0x022d`) eine Schwelle erreicht, und kehrt bei
+    sinkender Temperatur zu Stufe 2 zurück. Bei der untersuchten Anlage (ohne Panel, Stufe 2
+    dauerhaft angefordert, `0x01f8` = 0) erfolgte die Anhebung in einem direkten Mitschnitt
+    bei T10 zwischen 43,0 und 43,7 °C; die Rückkehr lag nach den Verlaufsdaten bei etwa
+    40 °C. `0x00d7` und die Stufe in `0x0208` wechselten im selben Abfragezyklus. Die
+    angeforderte Stufe ist damit nicht zwingend die laufende; maßgeblich ist `0x0208` bzw.
+    `0x00d7` im Vergleich mit den Kennlinien `0x00d2`/`0x00d3`. Das Verhalten beschrieb
+    zuerst Martin Kneppe an einer FWT 2-R, wo das Panel die Stufe-2-Anforderung zusammen mit
+    Bit 10 in `0x01f8` sendet; an der P 2H-L tritt die Anhebung ohne Panel und ohne dieses
+    Bit auf.
 
 ## Status-Datenpunkte
 
@@ -74,7 +88,7 @@ Panelanzeige zugeordnet.
 | `0x0160` | **Sommer-Bypass-Status**: 0 = geschlossen (Wärmerückgewinnung aktiv), 1 = Bypass aktiv |
 | `0x00ed` | **Filter-Restlaufzeit** in Tagen (u32) |
 | `0x0130` | Fehlertext (Klartext) |
-| `0x006c` | **Zustandswort** (u32); Bit 7 steht während der Abtauung |
+| `0x006c` | **Zustandswort** (u32); Bit 7 steht während der Abtauung, Bit 8 während der Vorwärmung |
 
 !!! note "Bestimmung des Bypass-Status"
     `0x0160` wechselte in einer nächtlichen Langzeitmessung als einziger Datenpunkt
@@ -114,6 +128,7 @@ Panelanzeige zugeordnet.
 | `0x00d2` / `0x00d3` | Lüfterstufen-→-Prozent-Kennlinien |
 | `0x0233`–`0x023e` | Parameterblock (Winter/Wärmepumpe), nur auf oberster Zugriffsebene schreibbar |
 | `0x0229` / `0x022a` | vom Panel zyklisch geschrieben, bei der untersuchten Anlage in allen Betriebsarten **konstant 21,0** (float32); ohne Raummodule keine erkennbare Funktion |
+| `0x0198` / `0x0199` / `0x01ab` | an einer FWT 2-R im Panel geführte Schwellen der Feuchte-/CO₂-abhängigen Stufenwahl (Martin Kneppe); die Hauptplatine der P 2H-L beantwortet diese Datenpunkte nicht |
 
 Das Parameterverzeichnis `0x0033` des Lüftungsgeräts umfasst 163 Einträge (seitenweises
 Lesen siehe [Protokoll](protokoll.md#verzeichnis-seitenweise-lesen)).
@@ -144,6 +159,25 @@ Lesen siehe [Protokoll](protokoll.md#verzeichnis-seitenweise-lesen)).
     der Frischluftfühler im stehenden Luftstrom kurzzeitig wärmer wird. Die Bedeutung beider
     Datenpunkte stammt von Martin Kneppe (FWT 2-R); an der P 2H-L stützt sie sich auf die
     Übereinstimmung der Schwellen, nicht auf eine Änderung der Werte.
+
+## Vorwärmung (Frostschutz)
+
+| DP | Wert | Bedeutung |
+|---|---|---|
+| `0x0126` | −3 | Einschaltschwelle der Vorwärmung, Frischluft T3 in °C |
+| `0x0127` | 1 | vermutlich Ausschaltdifferenz in K (ein Ausschalten über die Temperatur wurde noch nicht beobachtet) |
+
+!!! note "Beobachtung an der P 2H-L"
+    Die Vorwärmung wird vom Lüftungsgerät selbst gesteuert und arbeitet auch ohne Panel. In
+    einer Frostnacht wurde sie aktiv, als T3 auf etwa −3 °C fiel: `0x006c` wechselte von 39
+    auf 295 (zusätzlich Bit 8), T8 nach Vorwärme (`0x0192`) stieg von etwa −2 auf bis zu
+    21 °C, T5 (`0x0190`) entsprechend. In fünf Phasen von 8 bis 123 Minuten fiel Bit 8 jeweils
+    unmittelbar vor einer Abtauung ab (Bit 7 folgte einen Abfragezyklus später); wieder
+    eingeschaltet wurde 11 bis 28 Minuten nach Beginn der Abtauung. An Tagen, an denen T3
+    nicht unter −2,6 °C fiel, blieb T8 unter 8 °C. Werte und Ablauf decken sich mit einer
+    FWT 2-R (Martin Kneppe), die währenddessen zusätzlich Bit 14 in `0x0208` setzt. Die
+    Bedeutung der Parameter stützt sich auf die Übereinstimmung der Schwelle; die Werte
+    wurden nicht verändert.
 
 ## PTC-Modul (Knoten 30)
 

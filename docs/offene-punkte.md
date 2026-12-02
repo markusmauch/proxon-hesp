@@ -49,10 +49,13 @@ Diese Punkte betreffen jede Implementierung, die das Bedienpanel ersetzt oder er
 | Benennung des Parameterblocks `0x0233`–`0x023e` | erfordert Abgleich mit dem geschützten Parametermenü |
 | Vollständige Erklärung des 9600-Baud-Bus-Verhaltens | offen |
 | Telegrammtyp 4 | beobachtet als Antwort auf ungültige Verzeichnis-Offsets, Nutzdaten `01 00`; vermutlich Fehlerantwort, weitere Codes unbekannt |
-| Schaltschwelle des Sommer-Bypass | `0x015f` steht auf 12,0 (Zugriffsmaske `0xFF`). Über den Sommer aus Stundenwerten rekonstruiert (Rückwärmegrad offen ≈ 0,47, geschlossen 0,70–0,80): Der Bypass schloss, sobald die Frischluft unter etwa 11,6 °C lag; eine feste Mindesttemperatur der Zuluft erklärt die Daten schlechter (Zuluft fiel bei offenem Bypass bis 17,4 °C). Ein Nachweis durch Ändern des Werts steht aus |
+| Schaltschwelle des Sommer-Bypass | `0x015f` steht auf 12,0 (Zugriffsmaske `0xFF`). Über den Sommer aus Stundenwerten rekonstruiert (Rückwärmegrad offen ≈ 0,47, geschlossen 0,70–0,80): Der Bypass schloss, sobald die Frischluft unter etwa 11,6 °C lag; eine feste Mindesttemperatur der Zuluft erklärt die Daten schlechter (Zuluft fiel bei offenem Bypass bis 17,4 °C). Ein Nachweis durch Ändern des Werts steht aus. Martin Kneppe ordnet dem Wert nach der Modbus-Liste des Herstellers die Bezeichnung „Minimum Frischlufttemperatur (Bypass AUS)“ zu, was zur Rekonstruktion passt |
 | Freigabe der PTC-Wärmeelemente ohne Panel | `0x0191` an Knoten 30 wird nur vom Panel geschrieben, in Eco-Sommer und Eco-Winter mit 0 (siehe [Datenpunkt-Referenz](dp-referenz.md#ptc-modul-knoten-30)); offen ist, was ohne Panel in Ofen und Komfort gilt |
 | Abtau-Bit beim Anlauf der Wärmepumpe | an einer FWT 2-R steht Bit 7 von `0x006c` auch etwa 1,5 min beim Anlauf; an der P 2H-L noch nicht beobachtet |
-| Bedeutung von `0x0104` (115 / 125) | an einer FWT 2-R als Abschaltgrenzen des Verdichters gedeutet; T13 (`0x0195`) erreicht an der P 2H-L im Dauerlauf bis 111 °C, eine Abschaltung dabei ist nicht beobachtet |
+| Bedeutung von `0x0104` (115 / 125) | an einer FWT 2-R als Abschaltgrenzen des Verdichters gedeutet; T13 (`0x0195`) erreicht an der P 2H-L im Dauerlauf bis 111 °C, eine Abschaltung dabei ist nicht beobachtet. Nach der Modbus-Liste des Herstellers kommt eher eine Grenze in Betracht, ab der die Kompressorleistung reduziert wird („Maximal Temperatur Kompressor (T13)“), keine Abschaltgrenze; gemessen ist das nicht |
+| Weitere Bits in `0x0208` | an der P 2H-L neben dem Stufenfeld dauerhaft gesetzt: Bits 1, 8, 9, 12, 15, 31. Bit 25 kam zusammen mit der kondensatorbedingten Stufe 3; Bit 28 stand bei Stufe 2 und laufender Wärmepumpe und fiel einen Abfragezyklus vor der Anhebung ab. An einer FWT 2-R folgt Bit 24 dem Bit 10 aus `0x01f8`, Bit 14 der Vorwärmung, Bit 28 steht im Zusammenhang mit der Abtauung. Bedeutung im Einzelnen offen |
+| Lüfter während der Abtauung | `0x00f2` steht an P 2H-L und FWT 2-R gleichermaßen auf `[20, 60]`; an der FWT 2-R laufen die Lüfter beim Abtauen mit 20 % / 60 %, an der P 2H-L stehen sie still. Ursache offen |
+| Art und Leistung der Vorwärmung | die Wirkung ist an T8 nachgewiesen (bis etwa 20 K über T3), Bauart und Leistungsaufnahme des Vorwärmers sind unbekannt |
 | Fühlerzuordnung `0x0194`/`0x022d` bei anderen Geräten | an einer FWT 2-R waren T1 und T10 gegenüber der hier bestimmten Zuordnung zunächst vertauscht benannt; der dortige Temperaturverlauf (`0x022d` bei laufender Wärmepumpe 3 bis 5 K wärmer als `0x0194`) spricht inzwischen ebenfalls für die hier bestimmte Zuordnung |
 
 ## Verwandte Quellen
@@ -62,6 +65,11 @@ Diese Punkte betreffen jede Implementierung, die das Bedienpanel ersetzt oder er
 - Für die neueren FWT-2.0-/T300-Geräte existieren **Modbus**-basierte Projekte; diese
   betreffen einen anderen Bus und sind auf den hier beschriebenen HESP-Binärbus nicht
   übertragbar.
+- „Modbus Liste FWT2.0 ver2“ des Herstellers, geteilt in
+  [ioBroker/AdapterRequests#223](https://github.com/ioBroker/AdapterRequests/issues/223). Sie
+  beschreibt das Modbus-Modul, nicht HESP; die Modbus-Adressen sind nicht übertragbar,
+  Parameterbezeichnungen lassen sich aber über Wert, Einheit und Wertebereich zuordnen
+  (Hinweis Martin Kneppe).
 
 ## Beiträge
 

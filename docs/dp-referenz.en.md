@@ -66,6 +66,19 @@ the panel display.
 |---|---|
 | `0x00c9` | Actual speed, 2× float32 `[supply, extract]` |
 | `0x00d7` | Target speed, 2× float32 `[supply, extract]` |
+| `0x0208` | Operating word (u32); bits 3–6 hold the **fan level actually running** (`0x12` = level 2, `0x1a` = level 3, `0x22` = level 4). Not contained in the parameter directory `0x0033`, but answered on direct query |
+
+!!! note "Condenser-dependent raising of the fan level"
+    While the heat pump is running, the ventilation unit raises a requested level 2 to
+    level 3 on its own as soon as T10 condenser (`0x022d`) reaches a threshold, and returns to
+    level 2 as the temperature falls. On the unit examined (no panel, level 2 permanently
+    requested, `0x01f8` = 0) the raise occurred in a direct capture at T10 between 43.0 and
+    43.7 °C; according to the history data the return was at about 40 °C. `0x00d7` and the
+    level in `0x0208` changed in the same polling cycle. The requested level is therefore not
+    necessarily the running one; what counts is `0x0208` or `0x00d7` compared against the
+    curves `0x00d2`/`0x00d3`. The behaviour was first described by Martin Kneppe on an
+    FWT 2-R, where the panel sends the level-2 request together with bit 10 in `0x01f8`; on
+    the P 2H-L the raise occurs without a panel and without this bit.
 
 ## Status data points
 
@@ -74,7 +87,7 @@ the panel display.
 | `0x0160` | **Summer bypass status**: 0 = closed (heat recovery active), 1 = bypass active |
 | `0x00ed` | **Filter remaining runtime** in days (u32) |
 | `0x0130` | Fault text (plain text) |
-| `0x006c` | **Status word** (u32); bit 7 is set during defrosting |
+| `0x006c` | **Status word** (u32); bit 7 is set during defrosting, bit 8 during pre-heating |
 
 !!! note "Determining the bypass status"
     In an overnight long-term measurement `0x0160` was the only data point to change from
@@ -114,6 +127,7 @@ the panel display.
 | `0x00d2` / `0x00d3` | Fan stage → percentage characteristic curves |
 | `0x0233`–`0x023e` | Parameter block (winter / heat pump), writable only at the top access level |
 | `0x0229` / `0x022a` | written cyclically by the panel; on the unit examined **constant 21.0** (float32) in every operating mode; no discernible function without room modules |
+| `0x0198` / `0x0199` / `0x01ab` | on an FWT 2-R, thresholds of the humidity/CO₂-dependent level selection held in the panel (Martin Kneppe); the main board of the P 2H-L does not answer these data points |
 
 The parameter directory `0x0033` of the ventilation unit has 163 entries (for reading it
 page by page see [Protocol](protokoll.md#reading-the-directory-page-by-page)).
@@ -144,6 +158,24 @@ page by page see [Protocol](protokoll.md#reading-the-directory-page-by-page)).
     sensor briefly warms up in the stationary air. The meaning of both data points comes
     from Martin Kneppe (FWT 2-R); on the P 2H-L it rests on the matching thresholds, not on
     changing the values.
+
+## Pre-heating (frost protection)
+
+| DP | Value | Meaning |
+|---|---|---|
+| `0x0126` | −3 | Switch-on threshold of the pre-heating, outdoor air T3 in °C |
+| `0x0127` | 1 | presumably switch-off difference in K (switching off via temperature has not been observed yet) |
+
+!!! note "Observation on the P 2H-L"
+    The pre-heating is controlled by the ventilation unit itself and also works without a
+    panel. In a frost night it became active when T3 fell to about −3 °C: `0x006c` changed
+    from 39 to 295 (additionally bit 8), T8 after pre-heater (`0x0192`) rose from about −2 to
+    up to 21 °C, T5 (`0x0190`) accordingly. In five phases of 8 to 123 minutes bit 8 dropped
+    each time immediately before a defrost (bit 7 followed one polling cycle later); it was
+    switched on again 11 to 28 minutes after the defrost began. On days on which T3 did not
+    fall below −2.6 °C, T8 stayed below 8 °C. Values and sequence match an FWT 2-R (Martin
+    Kneppe), which additionally sets bit 14 in `0x0208` meanwhile. The meaning of the
+    parameters rests on the matching threshold; the values were not changed.
 
 ## PTC module (node 30)
 
