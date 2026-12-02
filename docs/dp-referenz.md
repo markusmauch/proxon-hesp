@@ -66,15 +66,19 @@ Panelanzeige zugeordnet.
 |---|---|
 | `0x00c9` | Ist-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
 | `0x00d7` | Ziel-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
-| `0x0208` | Betriebswort (u32); Bit 3–6 enthalten die **tatsächlich laufende Lüfterstufe** (`0x12` = Stufe 2, `0x1a` = Stufe 3, `0x22` = Stufe 4). Nicht im Parameterverzeichnis `0x0033` enthalten, wird auf direkte Abfrage aber beantwortet |
+| `0x0208` | Betriebswort (u32); Bit 3–6 enthalten die **tatsächlich laufende Lüfterstufe** (`0x12` = Stufe 2, `0x1a` = Stufe 3, `0x22` = Stufe 4). Bit 25 steht, solange das Gerät die Stufe selbsttätig über die angeforderte anhebt; Bit 28 ist das Abtau-Magnetventil („MV-Abtau“, siehe unten); Bit 8 fiel zusammen mit dem Verdichter ab. Nicht im Parameterverzeichnis `0x0033` enthalten, wird auf direkte Abfrage aber beantwortet |
 
 !!! note "Kondensatorabhängige Anhebung der Lüfterstufe"
     Bei laufender Wärmepumpe hebt das Lüftungsgerät eine angeforderte Stufe 2 selbsttätig
     auf Stufe 3 an, sobald T10 Kondensator (`0x022d`) eine Schwelle erreicht, und kehrt bei
     sinkender Temperatur zu Stufe 2 zurück. Bei der untersuchten Anlage (ohne Panel, Stufe 2
     dauerhaft angefordert, `0x01f8` = 0) erfolgte die Anhebung in einem direkten Mitschnitt
-    bei T10 zwischen 43,0 und 43,7 °C; die Rückkehr lag nach den Verlaufsdaten bei etwa
-    40 °C. `0x00d7` und die Stufe in `0x0208` wechselten im selben Abfragezyklus. Die
+    bei T10 zwischen 43,0 und 43,7 °C, in drei weiteren Fällen bei 43,5 bis 43,9 °C; die
+    Rückkehr zu Stufe 2 erfolgte in drei Fällen bei 38,2 bis 38,5 °C (Abfragetakt etwa
+    11 s). `0x00d7` und die Stufe in `0x0208` wechselten im selben Abfragezyklus. Während
+    der Anhebung ist in `0x0208` zusätzlich Bit 25 gesetzt; bei einer regulär angeforderten
+    Stufe 3 bleibt es gelöscht. Auch an einem P2-Referenzgerät (David Nier) trat Bit 25 bei
+    laufender Stufe 3 trotz angeforderter Stufe 1 auf. Die
     angeforderte Stufe ist damit nicht zwingend die laufende; maßgeblich ist `0x0208` bzw.
     `0x00d7` im Vergleich mit den Kennlinien `0x00d2`/`0x00d3`. Das Verhalten beschrieb
     zuerst Martin Kneppe an einer FWT 2-R, wo das Panel die Stufe-2-Anforderung zusammen mit
@@ -109,6 +113,14 @@ Panelanzeige zugeordnet.
     sie nach Angabe von Martin Kneppe mit 20 % Zuluft und 60 % Abluft weiter. Den Hinweis auf
     das Bit gab Martin Kneppe; ob es auch beim Anlauf der Wärmepumpe kurz gesetzt wird, ist an
     der P 2H-L noch nicht beobachtet.
+
+    In `0x0208` wird Bit 28 ein bis zwei Abfragezyklen (11–22 s) vor Bit 7 gesetzt und rund
+    100 s nach dessen Ende gelöscht (drei Abtauungen an der P 2H-L). An einem
+    P2-Referenzgerät beobachtete David Nier dieselbe Folge (15 s davor, 103 s danach) und
+    zeitgleich die Panel-Anzeige „MV-Abtau Ein/Aus“; Bit 28 entspricht damit dem
+    Abtau-Magnetventil. Bit 1 von `0x006c` fiel im selben Abfragezyklus ab wie Bit 8 von
+    `0x0208` (Wert 37), anschließend sank T10 binnen zehn Minuten von 41 auf 17 °C; beide
+    Bits verhalten sich damit wie eine Verdichter-Rückmeldung.
 
 !!! note "Filter-Restlaufzeit"
     `0x00ed` stimmte zum Messzeitpunkt exakt mit der Panel-Anzeige der

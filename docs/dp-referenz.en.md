@@ -66,15 +66,19 @@ the panel display.
 |---|---|
 | `0x00c9` | Actual speed, 2× float32 `[supply, extract]` |
 | `0x00d7` | Target speed, 2× float32 `[supply, extract]` |
-| `0x0208` | Operating word (u32); bits 3–6 hold the **fan level actually running** (`0x12` = level 2, `0x1a` = level 3, `0x22` = level 4). Not contained in the parameter directory `0x0033`, but answered on direct query |
+| `0x0208` | Operating word (u32); bits 3–6 hold the **fan level actually running** (`0x12` = level 2, `0x1a` = level 3, `0x22` = level 4). Bit 25 is set while the unit raises the level above the requested one on its own; bit 28 is the defrost solenoid valve (“MV-Abtau”, see below); bit 8 cleared together with the compressor. Not contained in the parameter directory `0x0033`, but answered on direct query |
 
 !!! note "Condenser-dependent raising of the fan level"
     While the heat pump is running, the ventilation unit raises a requested level 2 to
     level 3 on its own as soon as T10 condenser (`0x022d`) reaches a threshold, and returns to
     level 2 as the temperature falls. On the unit examined (no panel, level 2 permanently
     requested, `0x01f8` = 0) the raise occurred in a direct capture at T10 between 43.0 and
-    43.7 °C; according to the history data the return was at about 40 °C. `0x00d7` and the
-    level in `0x0208` changed in the same polling cycle. The requested level is therefore not
+    43.7 °C, and in three further cases at 43.5 to 43.9 °C; the return to level 2 occurred in
+    three cases at 38.2 to 38.5 °C (polling interval about 11 s). `0x00d7` and the level in
+    `0x0208` changed in the same polling cycle. While the level is raised, bit 25 of
+    `0x0208` is set as well; with a regularly requested level 3 it stays clear. On a P2
+    reference unit (David Nier) bit 25 also appeared with level 3 running although level 1
+    was requested. The requested level is therefore not
     necessarily the running one; what counts is `0x0208` or `0x00d7` compared against the
     curves `0x00d2`/`0x00d3`. The behaviour was first described by Martin Kneppe on an
     FWT 2-R, where the panel sends the level-2 request together with bit 10 in `0x01f8`; on
@@ -108,6 +112,14 @@ the panel display.
     Kneppe, they keep running at 20 % supply and 60 % extract. The pointer to the bit came
     from Martin Kneppe; whether it is also set briefly when the heat pump starts has not yet
     been observed on the P 2H-L.
+
+    In `0x0208`, bit 28 is set one to two polling cycles (11–22 s) before bit 7 and cleared
+    about 100 s after it ends (three defrost cycles on the P 2H-L). On a P2 reference unit
+    David Nier observed the same sequence (15 s before, 103 s after) together with the panel
+    display “MV-Abtau Ein/Aus”; bit 28 therefore corresponds to the defrost solenoid valve.
+    Bit 1 of `0x006c` cleared in the same polling cycle as bit 8 of `0x0208` (value 37), after
+    which T10 fell from 41 to 17 °C within ten minutes; both bits thus behave like a
+    compressor feedback.
 
 !!! note "Filter remaining runtime"
     At the time of measurement `0x00ed` matched the panel's filter remaining runtime
