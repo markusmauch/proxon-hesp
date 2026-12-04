@@ -66,6 +66,9 @@ the panel display.
 |---|---|
 | `0x00c9` | Actual speed, 2× float32 `[supply, extract]` |
 | `0x00d7` | Target speed, 2× float32 `[supply, extract]` |
+| `0x051c` | **Compressor speed**, float32 in rpm; 0 at standstill. Not contained in the parameter directory `0x0033`, but answered on direct query |
+| `0x0120` | Compressor control output, uint16 in %; may carry a value (observed: 30) while the compressor is stopped |
+| `0x0116` | Configured maximum heating / cooling output, 2× uint16 in % (observed: 100 / 90) |
 | `0x0208` | Operating word (u32); bits 3–6 hold the **fan level actually running** (`0x12` = level 2, `0x1a` = level 3, `0x22` = level 4). Bit 25 is set while the unit raises the level above the requested one on its own; bit 28 is the defrost solenoid valve (“MV-Abtau”, see below); bit 8 cleared together with the compressor. Not contained in the parameter directory `0x0033`, but answered on direct query |
 
 !!! note "Condenser-dependent raising of the fan level"
@@ -131,11 +134,12 @@ the panel display.
 
 | DP | Meaning |
 |---|---|
-| `0x02df` | **Operating hour counter array** (u32 list, 9 slots in use, incremented hourly); individual values also readable as `0x02d0`–`0x02d9` |
+| `0x02df` | **Operating hour counter array** (u32 list, 9 slots in use, incremented hourly); individual values also readable as `0x02d0`–`0x02d9`: `0x02d0`–`0x02d3` fan stage 1–4, `0x02d4` heat pump heating, `0x02d5` heat pump cooling, `0x02d7` controller, `0x02d9` pre-heating (mapping by David Nier, checked on the P 2H-L for response and plausibility) |
 | `0x0066` | Array of 12 flags (u32) — presumably switched outputs; assignment open, the bypass status does **not** report here but in `0x0160` |
 | `0x0064` | Raw analogue values of the sensor channels (float32, mV; open channels sit at the 3.3 V reference) |
 | `0x03e8` | Status / log text of the controller (e.g. "Writing parameters to NVRAM backup") |
 | `0x032e` | **Date and time** of the controller, packed (see below) |
+| `0x0330` | Controller time of day with seconds, packed: bits 0–4 hour, 5–10 minute, 11–16 second (format by David Nier, checked against local time on the P 2H-L) |
 | `0x00d2` / `0x00d3` | Fan stage → percentage characteristic curves |
 | `0x0233`–`0x023e` | Parameter block (winter / heat pump), writable only at the top access level |
 | `0x0229` / `0x022a` | written cyclically by the panel; on the unit examined **constant 21.0** (float32) in every operating mode; no discernible function without room modules |
@@ -152,6 +156,8 @@ page by page see [Protocol](protokoll.md#reading-the-directory-page-by-page)).
     Without the panel nobody sets the clock: on the unit examined it was running on a
     date in 2011 after the panel had been removed. The format comes from Martin Kneppe
     (FWT 2-R) and was confirmed on the P 2H-L by setting and reading back.
+    According to the manufacturer (as relayed by David Nier), date and time are reset
+    after a complete loss of supply voltage.
 
 ## Heat pump demand
 

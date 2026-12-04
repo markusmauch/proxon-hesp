@@ -66,6 +66,9 @@ Panelanzeige zugeordnet.
 |---|---|
 | `0x00c9` | Ist-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
 | `0x00d7` | Ziel-Drehzahl, 2× float32 `[Zuluft, Abluft]` |
+| `0x051c` | **Verdichterdrehzahl**, float32 in 1/min; 0 im Stillstand. Nicht im Parameterverzeichnis `0x0033` enthalten, wird auf direkte Abfrage aber beantwortet |
+| `0x0120` | Stellgröße des Verdichters, uint16 in %; kann auch bei stehendem Verdichter einen Wert (beobachtet: 30) tragen |
+| `0x0116` | eingestellte Höchstleistung Heizen / Kühlen, 2× uint16 in % (beobachtet: 100 / 90) |
 | `0x0208` | Betriebswort (u32); Bit 3–6 enthalten die **tatsächlich laufende Lüfterstufe** (`0x12` = Stufe 2, `0x1a` = Stufe 3, `0x22` = Stufe 4). Bit 25 steht, solange das Gerät die Stufe selbsttätig über die angeforderte anhebt; Bit 28 ist das Abtau-Magnetventil („MV-Abtau“, siehe unten); Bit 8 fiel zusammen mit dem Verdichter ab. Nicht im Parameterverzeichnis `0x0033` enthalten, wird auf direkte Abfrage aber beantwortet |
 
 !!! note "Kondensatorabhängige Anhebung der Lüfterstufe"
@@ -132,11 +135,12 @@ Panelanzeige zugeordnet.
 
 | DP | Bedeutung |
 |---|---|
-| `0x02df` | **Betriebsstundenzähler-Array** (u32-Liste, 9 belegte Slots, Inkrement stündlich); Einzelwerte auch als `0x02d0`–`0x02d9` lesbar |
+| `0x02df` | **Betriebsstundenzähler-Array** (u32-Liste, 9 belegte Slots, Inkrement stündlich); Einzelwerte auch als `0x02d0`–`0x02d9` lesbar: `0x02d0`–`0x02d3` Lüfterstufe 1–4, `0x02d4` Wärmepumpe Heizen, `0x02d5` Wärmepumpe Kühlen, `0x02d7` Steuerung, `0x02d9` Vorwärmung (Zuordnung David Nier, an der P 2H-L auf Antwort und Plausibilität geprüft) |
 | `0x0066` | Array aus 12 Flags (u32) — vermutlich Schaltausgänge; Zuordnung offen, der Bypass-Status meldet sich **nicht** hier, sondern in `0x0160` |
 | `0x0064` | Analog-Rohwerte der Fühlerkanäle (float32, mV; offene Kanäle liegen auf der 3,3-V-Referenz) |
 | `0x03e8` | Status-/Logtext des Controllers (z. B. „Writing parameters to NVRAM backup") |
 | `0x032e` | **Datum und Uhrzeit** des Controllers, gepackt (siehe unten) |
+| `0x0330` | Uhrzeit des Controllers mit Sekunden, gepackt: Bit 0–4 Stunde, 5–10 Minute, 11–16 Sekunde (Format David Nier, an der P 2H-L gegen die Ortszeit geprüft) |
 | `0x00d2` / `0x00d3` | Lüfterstufen-→-Prozent-Kennlinien |
 | `0x0233`–`0x023e` | Parameterblock (Winter/Wärmepumpe), nur auf oberster Zugriffsebene schreibbar |
 | `0x0229` / `0x022a` | vom Panel zyklisch geschrieben, bei der untersuchten Anlage in allen Betriebsarten **konstant 21,0** (float32); ohne Raummodule keine erkennbare Funktion |
@@ -153,6 +157,8 @@ Lesen siehe [Protokoll](protokoll.md#verzeichnis-seitenweise-lesen)).
     Ohne Panel stellt niemand die Uhr: Bei der untersuchten Anlage lief sie nach dem
     Ausbau des Panels auf einem Stand von 2011. Das Format stammt von Martin Kneppe
     (FWT 2-R) und ist an der P 2H-L durch Setzen und Zurücklesen bestätigt.
+    Nach Angabe des Herstellers (wiedergegeben von David Nier) werden Datum und Uhrzeit
+    nach einer vollständigen Spannungsunterbrechung zurückgesetzt.
 
 ## Anforderung der Wärmepumpe
 
